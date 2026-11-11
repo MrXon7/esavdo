@@ -5,6 +5,15 @@ from core.config import settings
 router = APIRouter(tags=["Health"])
 
 
+@router.get("/ping")
+async def ping():
+    """
+    Lightweight keep-alive endpoint for external cron/ping monitors.
+    Does NOT query the database to conserve Koyeb free database compute hours.
+    """
+    return {"status": "alive"}
+
+
 @router.get("/health")
 async def health_check():
     """Diagnostic health check endpoint for Render, self-ping, and Telegram bot status."""
