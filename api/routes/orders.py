@@ -23,11 +23,11 @@ router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
 
 class CreateOrderRequest(BaseModel):
-    address: str = Field(..., min_length=3)
-    phone: str = Field(..., min_length=7)
-    payment_type: str = Field(default="cash")
-    notes: Optional[str] = None
-    receipt_image: Optional[str] = None
+    address: str = Field(..., min_length=3, max_length=500)
+    phone: str = Field(..., min_length=7, max_length=50)
+    payment_type: str = Field(default="cash", max_length=20)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    receipt_image: Optional[str] = Field(default=None, max_length=15_000_000)
 
 
 class OrderItemDetailSchema(BaseModel):
@@ -230,8 +230,8 @@ async def get_my_orders(
                 logger.warning(f"Buyurtma #{o.id} ni yuklashda xatolik: {ex}")
         return resp
     except Exception as e:
-        logger.error(f"get_my_orders xatolik: {e}")
-        raise HTTPException(status_code=500, detail=f"Buyurtmalar tarixini yuklashda xatolik: {str(e)}")
+        logger.error(f"get_my_orders xatolik: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Buyurtmalar tarixini yuklashda xatolik yuz berdi")
 
 
 @router.delete("/{order_id}")

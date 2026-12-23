@@ -18,6 +18,13 @@ from models.user import User
 router = APIRouter(prefix="/api/admin/analytics", tags=["Admin - Analytics"])
 
 
+def _sanitize_csv_cell(value: Any) -> Any:
+    """Prevent CSV/Excel formula injection on string cells."""
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 @router.get("/dashboard")
 async def get_dashboard_analytics(
     current_admin: Admin = Depends(get_current_admin),
@@ -212,14 +219,14 @@ async def export_orders_csv(
         writer.writerow([
             o.id,
             date_str,
-            customer_name,
-            o.phone,
-            o.address,
+            _sanitize_csv_cell(customer_name),
+            _sanitize_csv_cell(o.phone),
+            _sanitize_csv_cell(o.address),
             "Naqd" if o.payment_type == "cash" else "Karta",
             status_map.get(o.status, o.status),
             f"{float(o.total_price):,.0f}",
-            items_summary,
-            o.notes or "",
+            _sanitize_csv_cell(items_summary),
+            _sanitize_csv_cell(o.notes or ""),
         ])
 
     csv_data = output.getvalue()
@@ -267,12 +274,12 @@ async def export_products_csv(
         old_p_str = f"{float(p.old_price):,.0f}" if p.old_price else ""
         writer.writerow([
             p.id,
-            p.name,
-            cat_name,
+            _sanitize_csv_cell(p.name),
+            _sanitize_csv_cell(cat_name),
             f"{float(p.price):,.0f}",
             old_p_str,
             p.stock_quantity,
-            p.unit or "dona",
+            _sanitize_csv_cell(p.unit or "dona"),
             "Faol" if p.is_active else "Nofaol",
         ])
 

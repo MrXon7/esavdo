@@ -58,6 +58,16 @@ function getImageUrl(fileId) {
 }
 
 // ─── Instant Feedback Helpers ──────────────────────────────────────────────
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 let toastTimer = null;
 function showToast(message, icon = "🛒") {
   let toast = document.getElementById("app-toast");
@@ -67,7 +77,7 @@ function showToast(message, icon = "🛒") {
     toast.className = "app-toast";
     document.body.appendChild(toast);
   }
-  toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+  toast.innerHTML = `<span>${escapeHtml(icon)}</span> <span>${escapeHtml(message)}</span>`;
   toast.classList.add("show");
 
   triggerHaptic("success");
@@ -278,13 +288,13 @@ function renderProducts() {
 
     card.innerHTML = `
       <div class="product-thumb-wrapper">
-        <img src="${imgUrl}" class="product-thumb" alt="${p.name}" loading="lazy" />
+        <img src="${escapeHtml(imgUrl)}" class="product-thumb" alt="${escapeHtml(p.name)}" loading="lazy" />
         ${photoBadge}
         ${discountBadge}
         ${outOfStockBadge}
       </div>
       <div class="product-details">
-        <div class="product-title">${p.name}</div>
+        <div class="product-title">${escapeHtml(p.name)}</div>
         ${priceHtml}
         <div class="card-action-box" data-action-prodid="${p.id}"></div>
       </div>
@@ -495,7 +505,7 @@ function openProductModal(prod) {
     elModalAddBtn.classList.remove("btn-disabled");
   }
 
-  elModalDesc.innerHTML = `${stockNotice}<div>${prod.description || "Ushbu mahsulot uchun batafsil tavsif kiritilmagan."}</div>`;
+  elModalDesc.innerHTML = `${stockNotice}<div>${escapeHtml(prod.description || "Ushbu mahsulot uchun batafsil tavsif kiritilmagan.")}</div>`;
   elModalAddBtn.classList.remove("added");
 
   elProductModal.classList.add("active");
@@ -566,9 +576,9 @@ function renderCart() {
     row.className = "cart-item";
     row.dataset.cartProdid = item.product_id;
     row.innerHTML = `
-      <img src="${getImageUrl(firstImg)}" class="cart-item-img" alt="${prod.name}">
+      <img src="${escapeHtml(getImageUrl(firstImg))}" class="cart-item-img" alt="${escapeHtml(prod.name)}">
       <div class="cart-item-info">
-        <div class="cart-item-title">${prod.name}</div>
+        <div class="cart-item-title">${escapeHtml(prod.name)}</div>
         <div class="cart-item-price">${cart.formatPrice(prod.price)}</div>
       </div>
       <div class="qty-counter">
@@ -857,9 +867,9 @@ function renderOrdersFromData(orders) {
       const imgUrl = getImageUrl(itm.image_file_id);
       itemsHtml += `
         <div class="order-product-row">
-          <img src="${imgUrl}" class="order-product-thumb" alt="${itm.product_name}" loading="lazy" />
+          <img src="${escapeHtml(imgUrl)}" class="order-product-thumb" alt="${escapeHtml(itm.product_name)}" loading="lazy" />
           <div class="order-product-meta">
-            <span class="order-product-name">${itm.product_name}</span>
+            <span class="order-product-name">${escapeHtml(itm.product_name)}</span>
             <span class="order-product-sub">${itm.quantity} dona x ${cart.formatPrice(itm.price_at_order_time)}</span>
           </div>
         </div>

@@ -128,6 +128,7 @@ async def lifespan(app: FastAPI):
                     url=webhook_url,
                     drop_pending_updates=False,
                     allowed_updates=["message", "callback_query", "my_chat_member"],
+                    secret_token=settings.WEBHOOK_SECRET_TOKEN or None,
                 )
                 logger.info(f"Telegram Webhook o'rnatildi: {webhook_url}")
             else:

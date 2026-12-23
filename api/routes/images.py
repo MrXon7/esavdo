@@ -1,11 +1,16 @@
 import os
+import re
+import logging
 import mimetypes
 import tempfile
 import httpx
 from fastapi import APIRouter, HTTPException, Response
 from core.config import settings
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Images"])
+
+_SAFE_FILE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,256}$")
 
 # Temporary on-disk / memory cache for images
 CACHE_DIR = os.path.join(tempfile.gettempdir(), "esavdo_img_cache")
@@ -22,6 +27,9 @@ async def get_image(file_id: str):
     Proxies Telegram files via getFile and caches them locally.
     Never exposes BOT_TOKEN to the frontend.
     """
+    if not _SAFE_FILE_ID_RE.fullmatch(file_id):
+        raise HTTPException(status_code=400, detail="Yaroqsiz fayl identifikatori")
+
     # 1. Check in-memory cache
     if file_id in MEMORY_CACHE:
         content, content_type = MEMORY_CACHE[file_id]
@@ -62,8 +70,9 @@ async def get_image(file_id: str):
         try:
             resp = await client.get(get_file_url, params={"file_id": file_id})
             data = resp.json()
-        except Exception as e:
-            raise HTTPException(status_code=502, detail=f"Telegram API ulanishda xatolik: {e}")
+        except Exception:
+            logger.warning("Telegram getFile API so'rovida xatolik yuz berdi")
+            raise HTTPException(status_code=502, detail="Telegram API bilan ulanishda xatolik")
 
         if not data.get("ok"):
             raise HTTPException(status_code=404, detail="Rasm Telegram serverlarida topilmadi")
@@ -77,8 +86,9 @@ async def get_image(file_id: str):
             img_resp = await client.get(download_url)
             img_resp.raise_for_status()
             content = img_resp.content
-        except Exception as e:
-            raise HTTPException(status_code=502, detail=f"Rasmni yuklab olishda xatolik: {e}")
+        except Exception:
+            logger.warning("Telegram faylini yuklab olishda xatolik yuz berdi")
+            raise HTTPException(status_code=502, detail="Rasmni yuklab olishda xatolik")
 
         content_type, _ = mimetypes.guess_type(file_path)
         if not content_type:

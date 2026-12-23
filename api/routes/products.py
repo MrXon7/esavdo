@@ -69,7 +69,7 @@ async def get_products(
         except Exception as e:
             import logging
             logging.getLogger(__name__).error(f"Mahsulotlarni olishda xatolik: {e}", exc_info=True)
-            raise HTTPException(status_code=500, detail=f"Mahsulotlarni yuklashda xatolik: {str(e)}")
+            raise HTTPException(status_code=500, detail="Mahsulotlarni yuklashda xatolik yuz berdi")
 
     # Filter in memory if parameters provided
     filtered = cached_all

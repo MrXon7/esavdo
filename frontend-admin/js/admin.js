@@ -1,5 +1,15 @@
 import { adminApi } from "./admin-api.js";
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Telegram Theme Sync
 const tg = window.Telegram?.WebApp;
 if (tg) {
@@ -207,18 +217,19 @@ function renderOrdersFromData(orders) {
       cancelled: "❌ Bekor qilindi",
     };
 
+    const safePhone = escapeHtml(ord.phone);
     card.innerHTML = `
       <div class="admin-card-header">
         <span style="font-weight:800; font-size:16px; color:var(--text-primary);">Buyurtma #${ord.id}</span>
-        <span class="order-badge ${badgeClass}">${statusLabelMap[ord.status] || ord.status}</span>
+        <span class="order-badge ${badgeClass}">${escapeHtml(statusLabelMap[ord.status] || ord.status)}</span>
       </div>
-      <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">${dateStr}</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">${escapeHtml(dateStr)}</div>
       <div style="font-size:13.5px; color:var(--text-primary); line-height:1.55; margin-bottom:10px;">
-        <div>👤 <b>Mijoz:</b> ${ord.user ? ord.user.full_name : "Noma'lum"}</div>
-        <div>📞 <b>Tel:</b> <a href="tel:${ord.phone}" style="color:var(--button-color); text-decoration:none; font-weight:700;">${ord.phone}</a></div>
-        <div>📍 <b>Manzil:</b> ${ord.address}</div>
+        <div>👤 <b>Mijoz:</b> ${escapeHtml(ord.user ? ord.user.full_name : "Noma'lum")}</div>
+        <div>📞 <b>Tel:</b> <a href="tel:${safePhone}" style="color:var(--button-color); text-decoration:none; font-weight:700;">${safePhone}</a></div>
+        <div>📍 <b>Manzil:</b> ${escapeHtml(ord.address)}</div>
         <div>💳 <b>To'lov:</b> ${ord.payment_type === "cash" ? "Naqd pul" : "Karta"}</div>
-        ${ord.notes ? `<div>📝 <b>Izoh:</b> ${ord.notes}</div>` : ""}
+        ${ord.notes ? `<div>📝 <b>Izoh:</b> ${escapeHtml(ord.notes)}</div>` : ""}
       </div>
       <div style="background:var(--secondary-bg); border:1px solid var(--border-subtle); padding:10px; border-radius:8px; font-size:13px; color:var(--text-primary); margin-bottom:8px;">
         <div style="font-weight:700; margin-bottom:4px;">Mahsulotlar:</div>
@@ -366,9 +377,9 @@ function renderProductsFromData(products) {
     priceHtml += `</div>`;
 
     card.innerHTML = `
-      <img src="${imgUrl || 'data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'60\' height=\'60\'><rect width=\'60\' height=\'60\' fill=\'%23eee\'/></svg>'}" class="admin-prod-img" alt="${p.name}">
+      <img src="${imgUrl || 'data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'60\' height=\'60\'><rect width=\'60\' height=\'60\' fill=\'%23eee\'/></svg>'}" class="admin-prod-img" alt="${escapeHtml(p.name)}">
       <div class="admin-prod-info">
-        <div class="admin-prod-name">${p.name}</div>
+        <div class="admin-prod-name">${escapeHtml(p.name)}</div>
         ${priceHtml}
         <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
           <span style="font-size:11.5px; font-weight:700; color:${p.is_active ? 'var(--success-color)' : 'var(--danger-color)'};">
@@ -739,7 +750,7 @@ function renderCategoriesFromData(cats) {
     row.style.marginBottom = "8px";
     row.innerHTML = `
       <div>
-        <span style="font-weight:700; color:var(--text-primary); font-size:14.5px;">${cat.name}</span>
+        <span style="font-weight:700; color:var(--text-primary); font-size:14.5px;">${escapeHtml(cat.name)}</span>
         <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;">(tartib: ${cat.sort_order})</span>
       </div>
       <button class="btn btn-danger btn-sm" onclick="deleteCategory(${cat.id})">🗑 O'chirish</button>
@@ -959,11 +970,11 @@ function renderAnalytics(data) {
           (p) => `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border-subtle); font-size:13px;">
           <div>
-            <span style="font-weight:700;">${p.name}</span>
+            <span style="font-weight:700;">${escapeHtml(p.name)}</span>
             <div style="font-size:11px; color:var(--text-secondary);">${formatPrice(p.price)}</div>
           </div>
           <span class="stock-badge ${p.stock_quantity <= 0 ? 'stock-out' : 'stock-low'}">
-            ${p.stock_quantity <= 0 ? 'Qolmagan' : `${p.stock_quantity} ${p.unit || 'dona'}`}
+            ${p.stock_quantity <= 0 ? 'Qolmagan' : `${p.stock_quantity} ${escapeHtml(p.unit || 'dona')}`}
           </span>
         </div>
       `
@@ -1004,7 +1015,7 @@ function renderAnalytics(data) {
         <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border-subtle); font-size:13px;">
           <div>
             <span style="font-weight:800; color:var(--button-color); margin-right:6px;">#${idx + 1}</span>
-            <span style="font-weight:700;">${p.product_name}</span>
+            <span style="font-weight:700;">${escapeHtml(p.product_name)}</span>
           </div>
           <div style="text-align:right;">
             <div style="font-weight:800; color:var(--text-primary);">${p.total_sold} dona</div>
