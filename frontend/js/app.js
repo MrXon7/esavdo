@@ -3,14 +3,34 @@ import { cart } from "./cart.js";
 
 const tg = window.Telegram?.WebApp;
 
-// Theme Synchronization with Telegram
+// Theme Synchronization & Telegram Mini App Ergonomics
 if (tg) {
   tg.ready();
   tg.expand();
+  if (typeof tg.disableVerticalSwipes === "function") {
+    try { tg.disableVerticalSwipes(); } catch (e) {}
+  }
   if (tg.colorScheme) {
     document.documentElement.setAttribute("data-theme", tg.colorScheme);
   }
 }
+
+// Hide bottom-nav when mobile keyboard opens on form inputs
+const elBottomNav = document.querySelector(".bottom-nav");
+document.addEventListener("focusin", (e) => {
+  if (elBottomNav && window.innerWidth < 768 && e.target.matches("input, textarea, select")) {
+    elBottomNav.classList.add("keyboard-open");
+  }
+});
+document.addEventListener("focusout", (e) => {
+  if (elBottomNav && e.target.matches("input, textarea, select")) {
+    setTimeout(() => {
+      if (!document.activeElement || !document.activeElement.matches("input, textarea, select")) {
+        elBottomNav.classList.remove("keyboard-open");
+      }
+    }, 80);
+  }
+});
 
 // App State
 let currentView = "catalog"; // "catalog" | "cart" | "orders" | "checkout"
@@ -19,6 +39,7 @@ let selectedCategoryId = null;
 let allProducts = []; // Client-side cache for 0ms filtering & search
 let products = [];
 let activeProductModal = null;
+let _lastModalOpener = null;
 let storeSettings = null;
 
 // Orders client-side cache (60 second TTL)
@@ -93,6 +114,8 @@ function triggerHaptic(type = "light") {
     try {
       if (type === "success") {
         tg.HapticFeedback.notificationOccurred("success");
+      } else if (type === "error") {
+        tg.HapticFeedback.notificationOccurred("error");
       } else if (type === "medium") {
         tg.HapticFeedback.impactOccurred("medium");
       } else {
@@ -100,6 +123,29 @@ function triggerHaptic(type = "light") {
       }
     } catch (e) {}
   }
+}
+
+function tgConfirm(message) {
+  if (tg && typeof tg.showConfirm === "function") {
+    return new Promise((resolve) => {
+      try {
+        tg.showConfirm(message, (confirmed) => resolve(Boolean(confirmed)));
+      } catch (e) {
+        resolve(window.confirm(message));
+      }
+    });
+  }
+  return Promise.resolve(window.confirm(message));
+}
+
+function tgAlert(message) {
+  if (tg && typeof tg.showAlert === "function") {
+    try {
+      tg.showAlert(message);
+      return;
+    } catch (e) {}
+  }
+  window.alert(message);
 }
 
 // ─── Skeleton Loaders ───────────────────────────────────────────────────────
@@ -241,13 +287,25 @@ function applyFilters() {
 
 function renderProducts() {
   if (!products.length) {
+    const hasFilter = Boolean((elSearchInput.value || "").trim()) || selectedCategoryId !== null;
     elProductsGrid.innerHTML = `
-      <div class="empty-state" style="grid-column: span 2;">
+      <div class="empty-state" style="grid-column: 1 / -1;">
         <div class="empty-icon">🔍</div>
         <div style="font-weight: 600; font-size: 15px; margin-bottom: 4px;">Hech narsa topilmadi</div>
         <div style="font-size: 13px;">Boshqa kategoriya yoki qidiruv so'zini sinab ko'ring</div>
+        ${hasFilter ? `<button type="button" class="btn-reset-filters" id="btn-reset-filters">Barcha mahsulotlarni ko'rish</button>` : ""}
       </div>
     `;
+    const resetBtn = document.getElementById("btn-reset-filters");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        elSearchInput.value = "";
+        if (elSearchClearBtn) elSearchClearBtn.style.display = "none";
+        selectedCategoryId = null;
+        renderCategories();
+        applyFilters();
+      };
+    }
     return;
   }
 
@@ -514,12 +572,18 @@ function openProductModal(prod) {
   elModalAddBtn.classList.remove("added");
 
   elProductModal.classList.add("active");
+  _lastModalOpener = document.activeElement;
+  if (elModalCloseBtn) setTimeout(() => elModalCloseBtn.focus(), 50);
   if (tg) tg.BackButton.show();
 }
 
 function closeProductModal() {
   elProductModal.classList.remove("active");
   activeProductModal = null;
+  if (_lastModalOpener && typeof _lastModalOpener.focus === "function") {
+    _lastModalOpener.focus();
+  }
+  _lastModalOpener = null;
   if (tg && currentView === "catalog") {
     tg.BackButton.hide();
   }
@@ -528,6 +592,17 @@ function closeProductModal() {
 elProductModal.onclick = (e) => {
   if (e.target === elProductModal) closeProductModal();
 };
+
+const elModalCloseBtn = document.getElementById("modal-close-btn");
+if (elModalCloseBtn) {
+  elModalCloseBtn.onclick = closeProductModal;
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && elProductModal.classList.contains("active")) {
+    closeProductModal();
+  }
+});
 
 elModalAddBtn.onclick = () => {
   if (activeProductModal) {
@@ -679,12 +754,17 @@ navBtns.forEach((btn) => {
   btn.onclick = () => switchView(btn.dataset.view);
 });
 
-// Checkout Button in Cart
+// Checkout Button in Cart & Back to Cart Button
 document.getElementById("btn-go-to-checkout").onclick = () => {
   if (!cart.items.length) return;
   updateCheckoutSummary();
   switchView("checkout");
 };
+
+const btnBackToCart = document.getElementById("btn-back-to-cart");
+if (btnBackToCart) {
+  btnBackToCart.onclick = () => switchView("cart");
+}
 
 function updateCheckoutSummary() {
   const elCount = document.getElementById("checkout-summary-count");
@@ -875,6 +955,7 @@ checkoutForm.onsubmit = async (e) => {
   const okReceipt = validateReceipt();
 
   if (!okAddress || !okPhone || !okReceipt) {
+    triggerHaptic("error");
     if (!okAddress) inputAddress.focus();
     else if (!okPhone) inputPhone.focus();
     else if (!okReceipt) receiptDropZone.focus();
@@ -910,6 +991,7 @@ checkoutForm.onsubmit = async (e) => {
     groupReceiptUpload.style.display = "none";
     switchView("orders");
   } catch (err) {
+    triggerHaptic("error");
     // Preserve all entered form values on failure
     if (checkoutSubmitError) {
       checkoutSubmitError.textContent = "Xatolik yuz berdi: " + err.message;
@@ -1004,7 +1086,8 @@ function renderOrdersFromData(orders) {
 }
 
 window.deleteUserOrder = async (orderId) => {
-  if (!confirm("Haqiqatan ham ushbu buyurtmani tarixingizdan o'chirmoqchimisiz?")) return;
+  const confirmed = await tgConfirm("Haqiqatan ham ushbu buyurtmani tarixingizdan o'chirmoqchimisiz?");
+  if (!confirmed) return;
   try {
     await api.deleteOrder(orderId);
     if (_ordersCache) {
@@ -1012,7 +1095,8 @@ window.deleteUserOrder = async (orderId) => {
       renderOrdersFromData(_ordersCache);
     }
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerHaptic("error");
+    tgAlert("Xatolik: " + err.message);
     loadOrders(true);
   }
 };
@@ -1043,11 +1127,23 @@ async function loadOrders(forceRefresh = false, silent = false) {
 }
 
 // ─── 9. Instant Search (Debounced client-side filtering) ───────────────────
+const elSearchClearBtn = document.getElementById("search-clear-btn");
 let _searchDebounceTimer = null;
 elSearchInput.oninput = () => {
+  if (elSearchClearBtn) {
+    elSearchClearBtn.style.display = elSearchInput.value.trim() ? "flex" : "none";
+  }
   clearTimeout(_searchDebounceTimer);
   _searchDebounceTimer = setTimeout(applyFilters, 150);
 };
+if (elSearchClearBtn) {
+  elSearchClearBtn.onclick = () => {
+    elSearchInput.value = "";
+    elSearchClearBtn.style.display = "none";
+    applyFilters();
+    elSearchInput.focus();
+  };
+}
 
 // ─── 10. Cart Badge Listener ────────────────────────────────────────────────
 cart.subscribe((items, totalCount, totalPrice) => {

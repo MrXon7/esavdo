@@ -10,14 +10,80 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-// Telegram Theme Sync
+// Telegram Theme Sync & Mini App Ergonomics
 const tg = window.Telegram?.WebApp;
 if (tg) {
   tg.ready();
   tg.expand();
+  if (typeof tg.disableVerticalSwipes === "function") {
+    try { tg.disableVerticalSwipes(); } catch (e) {}
+  }
   if (tg.colorScheme) {
     document.documentElement.setAttribute("data-theme", tg.colorScheme);
   }
+}
+
+const elAdminNav = document.querySelector(".admin-nav");
+document.addEventListener("focusin", (e) => {
+  if (elAdminNav && window.innerWidth < 768 && e.target.matches("input, textarea, select")) {
+    elAdminNav.classList.add("keyboard-open");
+  }
+});
+document.addEventListener("focusout", (e) => {
+  if (elAdminNav && e.target.matches("input, textarea, select")) {
+    setTimeout(() => {
+      if (!document.activeElement || !document.activeElement.matches("input, textarea, select")) {
+        elAdminNav.classList.remove("keyboard-open");
+      }
+    }, 80);
+  }
+});
+
+let _adminToastTimer = null;
+function showAdminToast(message) {
+  let toast = document.getElementById("admin-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "admin-toast";
+    toast.className = "admin-toast";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add("show");
+  if (_adminToastTimer) clearTimeout(_adminToastTimer);
+  _adminToastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+function triggerAdminHaptic(type = "success") {
+  if (tg?.HapticFeedback) {
+    try {
+      if (type === "error") tg.HapticFeedback.notificationOccurred("error");
+      else tg.HapticFeedback.notificationOccurred("success");
+    } catch (e) {}
+  }
+}
+
+function tgConfirm(message) {
+  if (tg && typeof tg.showConfirm === "function") {
+    return new Promise((resolve) => {
+      try {
+        tg.showConfirm(message, (ok) => resolve(Boolean(ok)));
+      } catch (e) {
+        resolve(window.confirm(message));
+      }
+    });
+  }
+  return Promise.resolve(window.confirm(message));
+}
+
+function tgAlert(message) {
+  if (tg && typeof tg.showAlert === "function") {
+    try {
+      tg.showAlert(message);
+      return;
+    } catch (e) {}
+  }
+  window.alert(message);
 }
 
 // ─── State ───────────────────────────────────────────────────────────────────
@@ -88,15 +154,29 @@ tabs.forEach((t) => {
 
 // ─── 2. Orders Tab ───────────────────────────────────────────────────────────
 const elOrdersContainer = document.getElementById("admin-orders-list");
+const elAdminOrderSearch = document.getElementById("admin-order-search");
 const statusFilterBtns = document.querySelectorAll(".filter-btn");
 
 function filterAndRenderOrders() {
   if (!_allAdminOrders) return;
   let list = _allAdminOrders;
   if (currentOrderStatusFilter) {
-    list = _allAdminOrders.filter((o) => o.status === currentOrderStatusFilter);
+    list = list.filter((o) => o.status === currentOrderStatusFilter);
+  }
+  const q = elAdminOrderSearch ? elAdminOrderSearch.value.trim().toLowerCase() : "";
+  if (q) {
+    list = list.filter((o) => {
+      const idMatch = String(o.id).includes(q.replace(/^#/, ""));
+      const nameMatch = (o.user?.full_name || "").toLowerCase().includes(q);
+      const phoneMatch = (o.phone || "").toLowerCase().includes(q);
+      return idMatch || nameMatch || phoneMatch;
+    });
   }
   renderOrdersFromData(list);
+}
+
+if (elAdminOrderSearch) {
+  elAdminOrderSearch.oninput = filterAndRenderOrders;
 }
 
 statusFilterBtns.forEach((btn) => {
@@ -276,7 +356,8 @@ async function loadOrders(forceRefresh = false, silent = false) {
 }
 
 window.updateStatus = async (orderId, newStatus) => {
-  if (!confirm(`Buyurtma statusini o'zgartirishni tasdiqlaysizmi: ${newStatus}?`)) return;
+  const confirmed = await tgConfirm(`Buyurtma statusini o'zgartirishni tasdiqlaysizmi: ${newStatus}?`);
+  if (!confirmed) return;
   try {
     // 1. Optimistic UI update: update local item immediately!
     if (_allAdminOrders) {
@@ -289,22 +370,29 @@ window.updateStatus = async (orderId, newStatus) => {
 
     // 2. Sync to server
     await adminApi.updateOrderStatus(orderId, newStatus);
+    triggerAdminHaptic("success");
+    showAdminToast("Buyurtma statusi yangilandi");
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
     loadOrders(true); // Rollback on error
   }
 };
 
 window.deleteAdminOrder = async (orderId) => {
-  if (!confirm("Haqiqatan ham ushbu buyurtmani butkul o'chirmoqchimisiz?")) return;
+  const confirmed = await tgConfirm("Haqiqatan ham ushbu buyurtmani butkul o'chirmoqchimisiz?");
+  if (!confirmed) return;
   try {
     await adminApi.deleteOrder(orderId);
     if (_allAdminOrders) {
       _allAdminOrders = _allAdminOrders.filter((o) => o.id !== orderId);
       filterAndRenderOrders();
     }
+    triggerAdminHaptic("success");
+    showAdminToast("Buyurtma o'chirildi");
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
     loadOrders(true);
   }
 };
@@ -389,9 +477,15 @@ function renderProductsFromData(products) {
         </div>
       </div>
       <div style="display:flex; gap:6px; flex-shrink:0;">
-        <button class="btn btn-secondary btn-sm" onclick="openEditProduct(${p.id})">✏️</button>
-        <button class="btn btn-primary btn-sm" onclick="announceToGroup(${p.id})" title="Guruhga e'lon qilish">📢</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openEditProduct(${p.id})" aria-label="Mahsulotni tahrirlash" title="Tahrirlash">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="announceToGroup(${p.id})" aria-label="Guruhga e'lon qilish" title="Guruhga e'lon qilish">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})" aria-label="Mahsulotni o'chirish" title="O'chirish">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+        </button>
       </div>
     `;
     elProductsContainer.appendChild(card);
@@ -423,25 +517,48 @@ async function loadProducts(forceRefresh = false, silent = false) {
   }
 }
 
+const elAdminProductSearch = document.getElementById("admin-product-search");
+if (elAdminProductSearch) {
+  elAdminProductSearch.oninput = () => {
+    if (!_productsCache) return;
+    const q = elAdminProductSearch.value.trim().toLowerCase();
+    if (!q) {
+      renderProductsFromData(_productsCache);
+      return;
+    }
+    const filtered = _productsCache.filter((p) =>
+      (p.name || "").toLowerCase().includes(q)
+    );
+    renderProductsFromData(filtered);
+  };
+}
+
 window.announceToGroup = async (productId) => {
-  if (!confirm("Ushbu mahsulotni guruhga e'lon qilinsinmi?")) return;
+  const confirmed = await tgConfirm("Ushbu mahsulotni guruhga e'lon qilinsinmi?");
+  if (!confirmed) return;
   try {
     await adminApi.announceProduct(productId);
-    alert("🎉 Mahsulot muvaffaqiyatli guruhga e'lon qilindi!");
+    triggerAdminHaptic("success");
+    showAdminToast("Mahsulot guruhga e'lon qilindi!");
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
   }
 };
 
 window.deleteProduct = async (productId) => {
-  if (!confirm("Haqiqatan ham ushbu mahsulotni o'chirmoqchimisiz?")) return;
+  const confirmed = await tgConfirm("Haqiqatan ham ushbu mahsulotni o'chirmoqchimisiz?");
+  if (!confirmed) return;
   try {
     await adminApi.deleteProduct(productId);
     _productsCache = null; // Invalidate cache
     _imagesCache = null;   // Invalidate images cache so freed images show as Bo'sh!
+    triggerAdminHaptic("success");
+    showAdminToast("Mahsulot o'chirildi");
     loadProducts(true);
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
   }
 };
 
@@ -453,16 +570,29 @@ document.getElementById("btn-add-product").onclick = () => {
   selectedImageFileIds.clear();
   renderImagePicker();
   populateCategorySelect();
+  _lastAdminModalOpener = document.activeElement;
   elProductModal.classList.add("active");
+  const closeBtn = document.getElementById("btn-close-product-modal");
+  if (closeBtn) setTimeout(() => closeBtn.focus(), 50);
 };
 
+let _lastAdminModalOpener = null;
 const closeProductModal = () => {
   elProductModal.classList.remove("active");
+  if (_lastAdminModalOpener && typeof _lastAdminModalOpener.focus === "function") {
+    _lastAdminModalOpener.focus();
+  }
+  _lastAdminModalOpener = null;
 };
 document.getElementById("btn-close-product-modal").onclick = closeProductModal;
 elProductModal.onclick = (e) => {
   if (e.target === elProductModal) closeProductModal();
 };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && elProductModal.classList.contains("active")) {
+    closeProductModal();
+  }
+});
 
 async function populateCategorySelect(selectedId = null) {
   try {
@@ -576,7 +706,8 @@ window.openEditProduct = async (productId) => {
     }
     renderImagePicker();
   } catch (err) {
-    alert("Mahsulotni yuklab bo'lmadi: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Mahsulotni yuklab bo'lmadi: " + err.message);
   }
 };
 
@@ -630,9 +761,12 @@ elProductForm.onsubmit = async (e) => {
     _productsCache = null; // Invalidate on save
     _imagesCache = null;   // Invalidate images cache so updated image statuses show in gallery!
     closeProductModal();
+    triggerAdminHaptic("success");
+    showAdminToast("Mahsulot saqlandi");
     await loadProducts(true);
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = origText;
@@ -681,7 +815,7 @@ function renderGalleryFromData(images) {
 
     if (img.is_used) {
       item.onclick = () => {
-        alert("ℹ️ Ushbu rasm mahsulotga biriktirilgan (band). Uni o'chirish uchun avval tegishli mahsulotdan rasmni olib tashlang.");
+        tgAlert("Ushbu rasm mahsulotga biriktirilgan (band). Uni o'chirish uchun avval tegishli mahsulotdan rasmni olib tashlang.");
       };
     }
 
@@ -690,15 +824,19 @@ function renderGalleryFromData(images) {
 }
 
 window.deleteGalleryImage = async (imageId) => {
-  if (!confirm("Haqiqatan ham ushbu bo'sh rasmni butunlay o'chirmoqchimisiz?")) return;
+  const confirmed = await tgConfirm("Haqiqatan ham ushbu bo'sh rasmni butunlay o'chirmoqchimisiz?");
+  if (!confirmed) return;
   try {
     await adminApi.deleteUploadedImage(imageId);
     if (_imagesCache) {
       _imagesCache = _imagesCache.filter((img) => img.id !== imageId);
       renderGalleryFromData(_imagesCache);
     }
+    triggerAdminHaptic("success");
+    showAdminToast("Rasm o'chirildi");
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
     loadImagesGallery(true);
   }
 };
@@ -794,9 +932,12 @@ if (elCategoryForm) {
       await adminApi.createCategory({ name, sort_order });
       elCategoryForm.reset();
       _categoriesCache = null; // Invalidate
+      triggerAdminHaptic("success");
+      showAdminToast("Kategoriya qo'shildi");
       loadCategories(true);
     } catch (err) {
-      alert("Xatolik: " + err.message);
+      triggerAdminHaptic("error");
+      tgAlert("Xatolik: " + err.message);
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Qo'shish";
@@ -805,13 +946,17 @@ if (elCategoryForm) {
 }
 
 window.deleteCategory = async (catId) => {
-  if (!confirm("Haqiqatan ham ushbu kategoriyani o'chirmoqchimisiz?")) return;
+  const confirmed = await tgConfirm("Haqiqatan ham ushbu kategoriyani o'chirmoqchimisiz?");
+  if (!confirmed) return;
   try {
     await adminApi.deleteCategory(catId);
     _categoriesCache = null; // Invalidate
+    triggerAdminHaptic("success");
+    showAdminToast("Kategoriya o'chirildi");
     loadCategories(true);
   } catch (err) {
-    alert("Xatolik: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Xatolik: " + err.message);
   }
 };
 
@@ -865,13 +1010,15 @@ if (elSettingsForm) {
         logo_file_id: logo_file_id || null,
       });
       _settingsCache = null; // Invalidate
-      alert("🎉 Do'kon sozlamalari muvaffaqiyatli saqlandi!");
+      triggerAdminHaptic("success");
+      showAdminToast("Do'kon sozlamalari saqlandi!");
       loadSettings(true);
     } catch (err) {
-      alert("Xatolik: " + err.message);
+      triggerAdminHaptic("error");
+      tgAlert("Xatolik: " + err.message);
     } finally {
       saveBtn.disabled = false;
-      saveBtn.textContent = "💾 Sozlamalarni saqlash";
+      saveBtn.textContent = "Sozlamalarni saqlash";
     }
   };
 }
@@ -968,14 +1115,19 @@ function renderAnalytics(data) {
       lowStockList.innerHTML = data.low_stock_products
         .map(
           (p) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border-subtle); font-size:13px;">
-          <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--border-subtle); font-size:13px;">
+          <div style="min-width:0;">
             <span style="font-weight:700;">${escapeHtml(p.name)}</span>
             <div style="font-size:11px; color:var(--text-secondary);">${formatPrice(p.price)}</div>
           </div>
-          <span class="stock-badge ${p.stock_quantity <= 0 ? 'stock-out' : 'stock-low'}">
-            ${p.stock_quantity <= 0 ? 'Qolmagan' : `${p.stock_quantity} ${escapeHtml(p.unit || 'dona')}`}
-          </span>
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <span class="stock-badge ${p.stock_quantity <= 0 ? 'stock-out' : 'stock-low'}">
+              ${p.stock_quantity <= 0 ? 'Qolmagan' : `${p.stock_quantity} ${escapeHtml(p.unit || 'dona')}`}
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openEditProduct(${p.id})" aria-label="Mahsulotni tahrirlash" title="Tahrirlash">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+          </div>
         </div>
       `
         )
@@ -1053,7 +1205,8 @@ async function downloadReport(url, filename) {
     a.remove();
     window.URL.revokeObjectURL(downloadUrl);
   } catch (err) {
-    alert("Hisobotni yuklab bo'lmadi: " + err.message);
+    triggerAdminHaptic("error");
+    tgAlert("Hisobotni yuklab bo'lmadi: " + err.message);
   }
 }
 

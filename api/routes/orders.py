@@ -80,6 +80,18 @@ async def create_order(
             detail="Savatingiz bo'sh. Buyurtma berish uchun mahsulot tanlang.",
         )
 
+    # Lock product rows to prevent concurrent stock overselling
+    product_ids = [item.product_id for item in cart_items if item.product_id is not None]
+    if product_ids:
+        await db.execute(
+            select(Product)
+            .where(Product.id.in_(product_ids))
+            .with_for_update()
+        )
+        for item in cart_items:
+            if item.product:
+                await db.refresh(item.product)
+
     # 2. Calculate total and check product availability and stock
     total_price = 0.0
     for item in cart_items:

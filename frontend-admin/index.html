@@ -2,265 +2,313 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel - Boshqaruv</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='9' x='3' y='3' rx='1'/%3E%3Crect width='7' height='5' x='14' y='3' rx='1'/%3E%3Crect width='7' height='9' x='14' y='12' rx='1'/%3E%3Crect width='7' height='5' x='3' y='16' rx='1'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/admin/css/admin.css" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <!-- Header -->
   <header class="admin-header">
-    <div class="admin-title">Boshqaruv Paneli</div>
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <a href="/" class="btn-store-switch">🛍 Do'kon</a>
-      <span class="badge-admin">ADMIN</span>
+    <div class="admin-header-inner">
+      <div class="admin-title">Boshqaruv Paneli</div>
+      <div class="admin-header-actions">
+        <a href="/" class="btn-store-switch">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Do'kon</span>
+        </a>
+        <span class="badge-admin">ADMIN</span>
+      </div>
     </div>
   </header>
 
-  <!-- Tab 1: Orders -->
-  <main id="tab-orders" class="admin-section active">
-    <div class="filters-bar">
-      <button class="filter-btn active" data-status="">Barchasi</button>
-      <button class="filter-btn" data-status="pending">Kutilmoqda</button>
-      <button class="filter-btn" data-status="confirmed">Tasdiqlandi</button>
-      <button class="filter-btn" data-status="preparing">Tayyorlanmoqda</button>
-      <button class="filter-btn" data-status="delivering">Yetkazilmoqda</button>
-      <button class="filter-btn" data-status="completed">Yakunlandi</button>
-      <button class="filter-btn" data-status="cancelled">Bekor qilindi</button>
-      <button class="filter-btn" id="btn-refresh-orders" style="color:var(--button-color); font-weight:700;" title="Serverdan yangilash">🔄 Yangilash</button>
-    </div>
-
-    <div id="admin-orders-list"></div>
-  </main>
-
-  <!-- Tab 2: Products -->
-  <section id="tab-products" class="admin-section">
-    <button class="btn btn-primary btn-block" id="btn-add-product" style="margin-bottom: 14px;">
-      ➕ Yangi mahsulot qo'shish
-    </button>
-    <div id="admin-products-list"></div>
-  </section>
-
-  <!-- Tab 3: Uploaded Images Gallery -->
-  <section id="tab-images" class="admin-section">
-    <div class="info-banner">
-      💡 <b>Yangi rasm qo'shish:</b> Telegram botingizga rasm yoki fotosuratlarni yuboring. Ular bu yerda avtomatik paydo bo'ladi va mahsulotlarga biriktirishga tayyor bo'ladi.
-    </div>
-    <div class="admin-gallery-grid" id="admin-gallery-list"></div>
-  </section>
-
-  <!-- Tab 4: Categories -->
-  <section id="tab-categories" class="admin-section">
-    <div class="admin-card">
-      <div class="admin-card-title">➕ Yangi kategoriya qo'shish</div>
-      <form id="category-form">
-        <div class="form-group">
-          <label class="form-label">Kategoriya nomi *</label>
-          <input type="text" id="cat-name" class="form-control" placeholder="Masalan: Erkaklar kiyimi" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tartib raqami</label>
-          <input type="number" id="cat-order" class="form-control" value="0" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Qo'shish</button>
-      </form>
-    </div>
-
-    <div id="admin-categories-list" style="margin-top: 14px;"></div>
-  </section>
-
-  <!-- Tab 5: Store Settings (White-Label) -->
-  <section id="tab-settings" class="admin-section">
-    <div class="admin-card">
-      <div class="admin-card-title">⚙️ Do'kon Sozlamalari</div>
-      <div class="info-banner">
-        Bu yerdagi o'zgarishlar Telegram bot va Mini App'da darhol aks etadi. Qayta deploy qilish shart emas!
-      </div>
-      <form id="settings-form">
-        <div class="form-group">
-          <label class="form-label">Do'kon nomi *</label>
-          <input type="text" id="setting-store-name" class="form-control" required />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Do'kon qisqa tavsifi</label>
-          <textarea id="setting-store-desc" class="form-control" rows="2" placeholder="Eng sifatli mahsulotlar kafolati..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Aloqa telefon raqami</label>
-          <input type="tel" id="setting-contact-phone" class="form-control" placeholder="+998 90 000 00 00" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Valyuta belgisi</label>
-          <input type="text" id="setting-currency" class="form-control" value="so'm" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Logo Telegram File ID (ixtiyoriy)</label>
-          <input type="text" id="setting-logo-id" class="form-control" placeholder="Botga yuborilgan rasmning file_id si" />
-        </div>
-
-        <button type="submit" class="btn btn-success btn-block" style="margin-top: 10px;">
-          💾 Sozlamalarni saqlash
+  <div class="admin-shell">
+    <!-- Tab 1: Orders -->
+    <main id="tab-orders" class="admin-section active">
+      <div class="filters-bar" role="region" aria-label="Buyurtma holatlari filtri">
+        <button type="button" class="filter-btn active" data-status="">Barchasi</button>
+        <button type="button" class="filter-btn" data-status="pending">Kutilmoqda</button>
+        <button type="button" class="filter-btn" data-status="confirmed">Tasdiqlandi</button>
+        <button type="button" class="filter-btn" data-status="preparing">Tayyorlanmoqda</button>
+        <button type="button" class="filter-btn" data-status="delivering">Yetkazilmoqda</button>
+        <button type="button" class="filter-btn" data-status="completed">Yakunlandi</button>
+        <button type="button" class="filter-btn" data-status="cancelled">Bekor qilindi</button>
+        <button type="button" class="filter-btn filter-refresh-btn" id="btn-refresh-orders" title="Serverdan yangilash">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>Yangilash</span>
         </button>
-      </form>
-    </div>
-  </section>
-
-  <!-- Tab: Analytics & Dashboard -->
-  <section id="tab-analytics" class="admin-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <h2 style="font-size:18px; font-weight:800; margin:0;">📊 Savdo tahlili va Hisobotlar</h2>
-      <button class="filter-btn" id="btn-refresh-analytics" style="color:var(--button-color); font-weight:700;">🔄 Yangilash</button>
-    </div>
-
-    <!-- Excel Export Buttons -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
-      <a href="/api/admin/analytics/export/orders" class="btn btn-secondary btn-sm" id="btn-export-orders" style="display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:11px; text-decoration:none;" download>
-        📥 Buyurtmalar (Excel)
-      </a>
-      <a href="/api/admin/analytics/export/products" class="btn btn-secondary btn-sm" id="btn-export-products" style="display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:11px; text-decoration:none;" download>
-        📥 Ombor hisoboti (Excel)
-      </a>
-    </div>
-
-    <!-- KPI Metric Cards Grid -->
-    <div class="analytics-kpi-grid" id="analytics-kpi-container">
-      <div class="kpi-card">
-        <div class="kpi-label">Bugungi tushum</div>
-        <div class="kpi-value" id="kpi-today-rev">0 so'm</div>
-        <div class="kpi-sub" id="kpi-today-orders">0 ta buyurtma</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Jami savdo tushumi</div>
-        <div class="kpi-value" id="kpi-total-rev">0 so'm</div>
-        <div class="kpi-sub" id="kpi-total-orders">0 ta buyurtma</div>
-      </div>
-      <div class="kpi-card highlight-warning">
-        <div class="kpi-label">Kutilayotgan buyurtmalar</div>
-        <div class="kpi-value" id="kpi-pending-orders">0</div>
-        <div class="kpi-sub">Tasdiqlash kerak</div>
-      </div>
-      <div class="kpi-card highlight-success">
-        <div class="kpi-label">Yetkazilgan buyurtmalar</div>
-        <div class="kpi-value" id="kpi-completed-orders">0</div>
-        <div class="kpi-sub">Yakunlangan</div>
-      </div>
-    </div>
 
-    <!-- Low Stock Alert Banner -->
-    <div class="admin-card" id="low-stock-box" style="margin-top:14px; display:none; border-left: 4px solid var(--danger-color);">
-      <div class="admin-card-title" style="color:var(--danger-color); display:flex; align-items:center; gap:6px;">
-        ⚠️ <span>Kam qolgan mahsulotlar (Ombor signali):</span>
+      <div class="admin-search-wrap" style="margin-bottom: 12px;">
+        <label class="sr-only" for="admin-order-search">Buyurtmalarni qidirish</label>
+        <svg class="admin-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="admin-order-search" class="form-control admin-search-input" placeholder="ID, mijoz ismi yoki telefon bo'yicha qidirish..." />
       </div>
-      <div id="low-stock-list" style="margin-top:8px;"></div>
-    </div>
 
-    <!-- 7-Day Sales Trend -->
-    <div class="admin-card" style="margin-top:14px;">
-      <div class="admin-card-title">📅 Oxirgi 7 kunlik savdo dinamikasi</div>
-      <div class="sales-chart-container" id="daily-sales-chart"></div>
-    </div>
+      <div id="admin-orders-list" class="admin-grid-list"></div>
+    </main>
 
-    <!-- Top Selling Products -->
-    <div class="admin-card" style="margin-top:14px;">
-      <div class="admin-card-title">🔥 Eng ko'p sotilgan mahsulotlar (Top-5)</div>
-      <div id="top-products-list" style="margin-top:8px;"></div>
-    </div>
-  </section>
+    <!-- Tab 2: Products -->
+    <section id="tab-products" class="admin-section" aria-label="Mahsulotlar">
+      <div class="products-toolbar">
+        <button type="button" class="btn btn-primary btn-block" id="btn-add-product">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Yangi mahsulot qo'shish</span>
+        </button>
+        <div class="admin-search-wrap">
+          <label class="sr-only" for="admin-product-search">Mahsulotlarni qidirish</label>
+          <svg class="admin-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="admin-product-search" class="form-control admin-search-input" placeholder="Mahsulotlarni qidirish..." />
+        </div>
+      </div>
+      <div id="admin-products-list" class="admin-grid-list"></div>
+    </section>
+
+    <!-- Tab 3: Uploaded Images Gallery -->
+    <section id="tab-images" class="admin-section" aria-label="Yuklangan rasmlar">
+      <div class="info-banner">
+        <strong>Yangi rasm qo'shish:</strong> Telegram botingizga rasm yoki fotosuratlarni yuboring. Ular bu yerda avtomatik paydo bo'ladi va mahsulotlarga biriktirishga tayyor bo'ladi.
+      </div>
+      <div class="admin-gallery-grid" id="admin-gallery-list"></div>
+    </section>
+
+    <!-- Tab 4: Categories -->
+    <section id="tab-categories" class="admin-section" aria-label="Bo'limlar">
+      <div class="admin-card">
+        <div class="admin-card-title">Yangi kategoriya qo'shish</div>
+        <form id="category-form">
+          <div class="form-group">
+            <label class="form-label" for="cat-name">Kategoriya nomi *</label>
+            <input type="text" id="cat-name" class="form-control" placeholder="Masalan: Erkaklar kiyimi" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cat-order">Tartib raqami</label>
+            <input type="number" id="cat-order" class="form-control" value="0" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Qo'shish</button>
+        </form>
+      </div>
+
+      <div id="admin-categories-list" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- Tab 5: Store Settings (White-Label) -->
+    <section id="tab-settings" class="admin-section" aria-label="Sozlamalar">
+      <div class="admin-card">
+        <div class="admin-card-title">Do'kon Sozlamalari</div>
+        <div class="info-banner">
+          Bu yerdagi o'zgarishlar Telegram bot va Mini App'da darhol aks etadi. Qayta deploy qilish shart emas!
+        </div>
+        <form id="settings-form">
+          <div class="form-group">
+            <label class="form-label" for="setting-store-name">Do'kon nomi *</label>
+            <input type="text" id="setting-store-name" class="form-control" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-store-desc">Do'kon qisqa tavsifi</label>
+            <textarea id="setting-store-desc" class="form-control" rows="2" placeholder="Eng sifatli mahsulotlar kafolati..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-contact-phone">Aloqa telefon raqami</label>
+            <input type="tel" id="setting-contact-phone" class="form-control" placeholder="+998 90 000 00 00" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-currency">Valyuta belgisi</label>
+            <input type="text" id="setting-currency" class="form-control" value="so'm" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-logo-id">Logo Telegram File ID (ixtiyoriy)</label>
+            <input type="text" id="setting-logo-id" class="form-control" placeholder="Botga yuborilgan rasmning file_id si" />
+          </div>
+
+          <button type="submit" class="btn btn-success btn-block" style="margin-top: 10px;">
+            Sozlamalarni saqlash
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Tab: Analytics & Dashboard -->
+    <section id="tab-analytics" class="admin-section" aria-label="Statistika">
+      <div class="analytics-header">
+        <h2 class="analytics-title">Savdo tahlili va Hisobotlar</h2>
+        <button type="button" class="filter-btn filter-refresh-btn" id="btn-refresh-analytics">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>Yangilash</span>
+        </button>
+      </div>
+
+      <!-- Excel Export Buttons -->
+      <div class="export-actions-grid">
+        <a href="/api/admin/analytics/export/orders" class="btn btn-secondary export-btn" id="btn-export-orders" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Buyurtmalar (Excel)</span>
+        </a>
+        <a href="/api/admin/analytics/export/products" class="btn btn-secondary export-btn" id="btn-export-products" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Ombor hisoboti (Excel)</span>
+        </a>
+      </div>
+
+      <!-- KPI Metric Cards Grid -->
+      <div class="analytics-kpi-grid" id="analytics-kpi-container">
+        <div class="kpi-card">
+          <div class="kpi-label">Bugungi tushum</div>
+          <div class="kpi-value" id="kpi-today-rev">0 so'm</div>
+          <div class="kpi-sub" id="kpi-today-orders">0 ta buyurtma</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jami savdo tushumi</div>
+          <div class="kpi-value" id="kpi-total-rev">0 so'm</div>
+          <div class="kpi-sub" id="kpi-total-orders">0 ta buyurtma</div>
+        </div>
+        <div class="kpi-card highlight-warning">
+          <div class="kpi-label">Kutilayotgan buyurtmalar</div>
+          <div class="kpi-value" id="kpi-pending-orders">0</div>
+          <div class="kpi-sub">Tasdiqlash kerak</div>
+        </div>
+        <div class="kpi-card highlight-success">
+          <div class="kpi-label">Yetkazilgan buyurtmalar</div>
+          <div class="kpi-value" id="kpi-completed-orders">0</div>
+          <div class="kpi-sub">Yakunlangan</div>
+        </div>
+      </div>
+
+      <!-- Low Stock Alert Banner -->
+      <div class="admin-card low-stock-card" id="low-stock-box" style="display:none;">
+        <div class="admin-card-title low-stock-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span>Kam qolgan mahsulotlar (Ombor signali):</span>
+        </div>
+        <div id="low-stock-list" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- 7-Day Sales Trend -->
+      <div class="admin-card" style="margin-top:12px;">
+        <div class="admin-card-title">Oxirgi 7 kunlik savdo dinamikasi</div>
+        <div class="sales-chart-container" id="daily-sales-chart"></div>
+      </div>
+
+      <!-- Top Selling Products -->
+      <div class="admin-card" style="margin-top:12px;">
+        <div class="admin-card-title">Eng ko'p sotilgan mahsulotlar (Top-5)</div>
+        <div id="top-products-list" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
 
   <!-- Bottom Nav Tabs -->
-  <nav class="admin-nav">
-    <button class="nav-tab active" data-tab="orders">
-      <span class="nav-tab-icon">📦</span>
-      <span>Buyurtmalar</span>
-    </button>
-    <button class="nav-tab" data-tab="analytics">
-      <span class="nav-tab-icon">📊</span>
-      <span>Statistika</span>
-    </button>
-    <button class="nav-tab" data-tab="products">
-      <span class="nav-tab-icon">🏷</span>
-      <span>Mahsulotlar</span>
-    </button>
-    <button class="nav-tab" data-tab="images">
-      <span class="nav-tab-icon">🖼</span>
-      <span>Rasmlar</span>
-    </button>
-    <button class="nav-tab" data-tab="categories">
-      <span class="nav-tab-icon">📂</span>
-      <span>Bo'limlar</span>
-    </button>
-    <button class="nav-tab" data-tab="settings">
-      <span class="nav-tab-icon">⚙️</span>
-      <span>Sozlamalar</span>
-    </button>
+  <nav class="admin-nav" aria-label="Admin navigatsiyasi">
+    <div class="admin-nav-inner">
+      <button type="button" class="nav-tab active" data-tab="orders">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+        <span>Buyurtmalar</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="analytics">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        </span>
+        <span>Statistika</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="products">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+        </span>
+        <span>Mahsulotlar</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="images">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        </span>
+        <span>Rasmlar</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="categories">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        </span>
+        <span>Bo'limlar</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="settings">
+        <span class="nav-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </span>
+        <span>Sozlamalar</span>
+      </button>
+    </div>
   </nav>
 
   <!-- Product Modal (Properly scrollable bottom sheet) -->
-  <div class="modal-overlay" id="product-modal">
+  <div class="modal-overlay" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
     <div class="modal-sheet">
       <div class="modal-close-bar"></div>
       <div class="modal-header">
-        <h3 id="product-modal-title" style="font-size: 18px; font-weight: 800;">Mahsulot</h3>
-        <button class="modal-close-btn" id="btn-close-product-modal">&times;</button>
+        <h3 id="product-modal-title" class="modal-title-text">Mahsulot</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-product-modal" aria-label="Modalni yopish">&times;</button>
       </div>
 
       <form id="product-form" style="margin-top: 10px;">
         <div class="form-group">
-          <label class="form-label">Mahsulot nomi *</label>
+          <label class="form-label" for="prod-name">Mahsulot nomi *</label>
           <input type="text" id="prod-name" class="form-control" placeholder="Masalan: Erkaklar futbolkasi" required />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div class="form-group">
-            <label class="form-label">Narxi *</label>
+            <label class="form-label" for="prod-price">Narxi *</label>
             <input type="number" step="any" id="prod-price" class="form-control" placeholder="120000" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Eski narxi (Aksiya)</label>
+            <label class="form-label" for="prod-old-price">Eski narxi (Aksiya)</label>
             <input type="number" step="any" id="prod-old-price" class="form-control" placeholder="150000" />
           </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div class="form-group">
-            <label class="form-label">Ombordagi qoldiq *</label>
+            <label class="form-label" for="prod-stock">Ombordagi qoldiq *</label>
             <input type="number" id="prod-stock" class="form-control" value="100" min="0" required />
           </div>
           <div class="form-group">
-            <label class="form-label">O'lchov birligi</label>
+            <label class="form-label" for="prod-unit">O'lchov birligi</label>
             <input type="text" id="prod-unit" class="form-control" value="dona" placeholder="dona, kg, metr..." />
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Kategoriya</label>
+          <label class="form-label" for="product-category-select">Kategoriya</label>
           <select id="product-category-select" class="form-control form-select"></select>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Tavsif</label>
+          <label class="form-label" for="prod-desc">Tavsif</label>
           <textarea id="prod-desc" class="form-control" rows="3" placeholder="Mahsulot haqida batafsil ma'lumot..."></textarea>
         </div>
 
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <label class="form-label" style="margin-bottom: 0;">📸 Rasmlar (Galereyadan tanlang):</label>
+            <span class="form-label" id="label-image-picker" style="margin-bottom: 0;">Rasmlar (Galereyadan tanlang):</span>
             <span style="font-size: 11px; color: var(--text-secondary);">Bosib tanlang/o'chiring</span>
           </div>
-          <div class="image-picker-scroll" id="product-image-picker"></div>
+          <div class="image-picker-scroll" id="product-image-picker" role="group" aria-labelledby="label-image-picker"></div>
         </div>
 
         <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin: 16px 0;">
-          <input type="checkbox" id="prod-active" checked style="width: 20px; height: 20px; accent-color: var(--button-color);" />
+          <input type="checkbox" id="prod-active" checked style="width: 22px; height: 22px; accent-color: var(--button-color);" />
           <label for="prod-active" style="font-size: 14px; font-weight: 700; cursor: pointer; color: var(--text-primary);">Sotuvda faol ko'rinsin</label>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block" style="padding: 13px; font-size: 15px; margin-top: 8px;">
-          💾 Saqlash
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 8px;">
+          Saqlash
         </button>
       </form>
     </div>

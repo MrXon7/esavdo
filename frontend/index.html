@@ -32,6 +32,7 @@
       <div class="search-bar" id="search-bar-box">
         <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="search" id="search-input" class="search-input" placeholder="Mahsulotlarni qidirish..." aria-label="Mahsulotlarni qidirish" />
+        <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Qidiruvni tozalash" style="display: none;">&times;</button>
       </div>
     </div>
   </header>
@@ -73,6 +74,10 @@
     <!-- View 3: Checkout -->
     <section id="view-checkout" class="view" aria-label="Buyurtma rasmiylashtirish">
       <div class="form-container">
+        <button type="button" class="btn-back-inline" id="btn-back-to-cart">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Savatga qaytish</span>
+        </button>
         <h2 class="view-title" style="margin-bottom: 12px;">Yetkazib berish ma'lumotlari</h2>
         <div class="checkout-summary-box" id="checkout-summary-box">
           <div class="checkout-summary-meta">
@@ -174,6 +179,7 @@
   <!-- Product Detail Modal Popup -->
   <div class="modal-overlay" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-sheet">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Modalni yopish">&times;</button>
       <div class="modal-close-bar"></div>
       <div class="modal-gallery" id="modal-gallery">
         <img src="" id="modal-img" class="modal-img" alt="Mahsulot rasmi" />
