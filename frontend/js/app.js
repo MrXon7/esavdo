@@ -260,9 +260,11 @@ async function loadProducts(silent = false) {
   } catch (err) {
     if (!silent) {
       console.error("Products load error:", err);
+      const errMsg = escapeHtml(err?.message || "Noma'lum xatolik");
       elProductsGrid.innerHTML = `
         <div class="empty-state" style="grid-column: 1 / -1;">
-          <div style="margin-bottom: 10px;">Mahsulotlarni yuklashda xatolik yuz berdi</div>
+          <div style="margin-bottom: 6px;">Mahsulotlarni yuklashda xatolik yuz berdi</div>
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">${errMsg}</div>
           <button type="button" class="btn-reset-filters" id="btn-retry-products">Qayta urinish</button>
         </div>
       `;
