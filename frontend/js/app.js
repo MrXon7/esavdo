@@ -260,7 +260,19 @@ async function loadProducts(silent = false) {
   } catch (err) {
     if (!silent) {
       console.error("Products load error:", err);
-      elProductsGrid.innerHTML = `<div class="empty-state" style="grid-column: span 2;">Mahsulotlarni yuklashda xatolik yuz berdi</div>`;
+      elProductsGrid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div style="margin-bottom: 10px;">Mahsulotlarni yuklashda xatolik yuz berdi</div>
+          <button type="button" class="btn-reset-filters" id="btn-retry-products">Qayta urinish</button>
+        </div>
+      `;
+      const retryBtn = document.getElementById("btn-retry-products");
+      if (retryBtn) {
+        retryBtn.onclick = () => {
+          loadCategories();
+          loadProducts(false);
+        };
+      }
     }
   }
 }

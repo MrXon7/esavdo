@@ -21,21 +21,33 @@ function getAuthHeaders() {
 async function request(url, options = {}) {
   const defaultHeaders = getAuthHeaders();
   options.headers = { ...defaultHeaders, ...options.headers };
+  const method = (options.method || "GET").toUpperCase();
+  const maxAttempts = method === "GET" ? 3 : 1;
 
-  try {
-    const response = await fetch(url, options);
-    if (!response.ok) {
-      let errDetail = "Xatolik yuz berdi";
-      try {
-        const errJson = await response.json();
-        errDetail = errJson.detail || errDetail;
-      } catch (e) {}
-      throw new Error(errDetail);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        if (method === "GET" && response.status >= 500 && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 800 * attempt));
+          continue;
+        }
+        let errDetail = "Xatolik yuz berdi";
+        try {
+          const errJson = await response.json();
+          errDetail = errJson.detail || errDetail;
+        } catch (e) {}
+        throw new Error(errDetail);
+      }
+      return await response.json();
+    } catch (err) {
+      if (method === "GET" && attempt < maxAttempts && err.name === "TypeError") {
+        await new Promise((r) => setTimeout(r, 800 * attempt));
+        continue;
+      }
+      console.error(`API Error on ${url}:`, err);
+      throw err;
     }
-    return await response.json();
-  } catch (err) {
-    console.error(`API Error on ${url}:`, err);
-    throw err;
   }
 }
 

@@ -21,10 +21,10 @@ if "postgresql" in settings.async_database_url:
 engine = create_async_engine(
     settings.async_database_url,
     echo=settings.DEBUG,
-    pool_pre_ping=False,   # Skip pre-ping: reduces latency per request
+    pool_pre_ping=True,    # Verify connection liveness (prevents errors after Koyeb DB auto-suspend)
     pool_size=15,          # More concurrent connections
     max_overflow=25,
-    pool_recycle=1800,     # Recycle connections every 30 min
+    pool_recycle=240,      # Recycle connections every 4 min (before DB idle timeout)
     pool_timeout=10,       # Fail fast if no connection available
     connect_args=connect_args,
 )
