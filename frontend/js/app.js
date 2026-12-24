@@ -270,20 +270,25 @@ function renderProducts() {
     }
 
     const isOutOfStock = p.stock_quantity !== undefined && p.stock_quantity <= 0;
-    const outOfStockBadge = isOutOfStock
+    const isLowStock = p.stock_quantity !== undefined && p.stock_quantity > 0 && p.stock_quantity <= 5;
+    const stockBadge = isOutOfStock
       ? `<span class="badge-out-of-stock">Tugagan</span>`
+      : isLowStock
+      ? `<span class="badge-low-stock">Kam qoldi (${p.stock_quantity})</span>`
       : "";
+
+    const unitHtml = p.unit ? ` <span class="product-unit">/ ${escapeHtml(p.unit)}</span>` : "";
 
     let priceHtml = "";
     if (p.old_price && p.old_price > p.price) {
       priceHtml = `
         <div class="product-price-row">
-          <span class="product-price">${cart.formatPrice(p.price)}</span>
+          <span class="product-price">${cart.formatPrice(p.price)}${unitHtml}</span>
           <span class="product-old-price">${cart.formatPrice(p.old_price)}</span>
         </div>
       `;
     } else {
-      priceHtml = `<div class="product-price">${cart.formatPrice(p.price)}</div>`;
+      priceHtml = `<div class="product-price">${cart.formatPrice(p.price)}${unitHtml}</div>`;
     }
 
     card.innerHTML = `
@@ -291,7 +296,7 @@ function renderProducts() {
         <img src="${escapeHtml(imgUrl)}" class="product-thumb" alt="${escapeHtml(p.name)}" loading="lazy" />
         ${photoBadge}
         ${discountBadge}
-        ${outOfStockBadge}
+        ${stockBadge}
       </div>
       <div class="product-details">
         <div class="product-title">${escapeHtml(p.name)}</div>
@@ -677,8 +682,16 @@ navBtns.forEach((btn) => {
 // Checkout Button in Cart
 document.getElementById("btn-go-to-checkout").onclick = () => {
   if (!cart.items.length) return;
+  updateCheckoutSummary();
   switchView("checkout");
 };
+
+function updateCheckoutSummary() {
+  const elCount = document.getElementById("checkout-summary-count");
+  const elTotal = document.getElementById("checkout-summary-total");
+  if (elCount) elCount.textContent = `${cart.getTotalCount()} ta mahsulot`;
+  if (elTotal) elTotal.textContent = cart.formatPrice(cart.getTotalPrice());
+}
 
 // ─── 7. Checkout Form & Payment Receipt Logic ──────────────────────────────
 const checkoutForm = document.getElementById("checkout-form");
@@ -771,6 +784,7 @@ inputReceiptFile.onchange = async () => {
     receiptPreviewImg.src = currentReceiptBase64;
     receiptPlaceholder.style.display = "none";
     receiptPreviewWrap.style.display = "block";
+    setFieldError(receiptDropZone, errorReceipt, "");
   } catch (err) {
     alert("Chek rasmini yuklashda xatolik: " + err.message);
     resetReceiptUI();
@@ -783,24 +797,94 @@ inputReceiptFile.onchange = async () => {
   }
 };
 
-// Checkout Form Submission
+// Checkout Form Validation & Submission
+const inputAddress = document.getElementById("input-address");
+const inputPhone = document.getElementById("input-phone");
+const errorAddress = document.getElementById("error-address");
+const errorPhone = document.getElementById("error-phone");
+const errorReceipt = document.getElementById("error-receipt");
+const checkoutSubmitError = document.getElementById("checkout-submit-error");
+
+function setFieldError(inputEl, errorEl, message) {
+  if (errorEl) errorEl.textContent = message || "";
+  if (inputEl) inputEl.classList.toggle("is-invalid", Boolean(message));
+}
+
+function validateAddress(showEmptyError = true) {
+  const val = inputAddress.value.trim();
+  if (!val) {
+    if (showEmptyError) setFieldError(inputAddress, errorAddress, "Yetkazib berish manzilini kiriting.");
+    return false;
+  }
+  if (val.length < 3) {
+    setFieldError(inputAddress, errorAddress, "Manzil kamida 3 ta belgidan iborat bo'lishi kerak.");
+    return false;
+  }
+  setFieldError(inputAddress, errorAddress, "");
+  return true;
+}
+
+function validatePhone(showEmptyError = true) {
+  const val = inputPhone.value.trim();
+  const digitsCount = val.replace(/\D/g, "").length;
+  if (!val) {
+    if (showEmptyError) setFieldError(inputPhone, errorPhone, "Telefon raqamingizni kiriting.");
+    return false;
+  }
+  if (digitsCount < 7) {
+    setFieldError(inputPhone, errorPhone, "Telefon raqam kamida 7 ta raqamdan iborat bo'lishi kerak.");
+    return false;
+  }
+  setFieldError(inputPhone, errorPhone, "");
+  return true;
+}
+
+function validateReceipt() {
+  if (paymentTypeSelect.value === "card" && !currentReceiptBase64) {
+    setFieldError(receiptDropZone, errorReceipt, "Karta orqali to'lov uchun chek rasmini yuklang.");
+    return false;
+  }
+  setFieldError(receiptDropZone, errorReceipt, "");
+  return true;
+}
+
+// Validate on blur only if user entered something (no premature validation)
+inputAddress.addEventListener("blur", () => {
+  if (inputAddress.value.trim() !== "") validateAddress(false);
+});
+inputAddress.addEventListener("input", () => {
+  if (errorAddress.textContent) validateAddress(false);
+});
+
+inputPhone.addEventListener("blur", () => {
+  if (inputPhone.value.trim() !== "") validatePhone(false);
+});
+inputPhone.addEventListener("input", () => {
+  if (errorPhone.textContent) validatePhone(false);
+});
+
 checkoutForm.onsubmit = async (e) => {
   e.preventDefault();
-  const address = document.getElementById("input-address").value.trim();
-  const phone = document.getElementById("input-phone").value.trim();
+  if (checkoutSubmitError) {
+    checkoutSubmitError.style.display = "none";
+    checkoutSubmitError.textContent = "";
+  }
+
+  const okAddress = validateAddress(true);
+  const okPhone = validatePhone(true);
+  const okReceipt = validateReceipt();
+
+  if (!okAddress || !okPhone || !okReceipt) {
+    if (!okAddress) inputAddress.focus();
+    else if (!okPhone) inputPhone.focus();
+    else if (!okReceipt) receiptDropZone.focus();
+    return;
+  }
+
+  const address = inputAddress.value.trim();
+  const phone = inputPhone.value.trim();
   const paymentType = paymentTypeSelect.value;
   const notes = document.getElementById("input-notes").value.trim();
-
-  if (!address || !phone) {
-    alert("Iltimos, yetkazib berish manzili va telefon raqamingizni kiriting!");
-    return;
-  }
-
-  // Validate receipt if payment method is card
-  if (paymentType === "card" && !currentReceiptBase64) {
-    alert("Karta orqali to'lov tanlandi. Iltimos, to'lov cheki (skrinshot)ni yuklang!");
-    return;
-  }
 
   const submitBtn = document.getElementById("btn-submit-order");
   submitBtn.disabled = true;
@@ -817,13 +901,22 @@ checkoutForm.onsubmit = async (e) => {
 
     await cart.load();
     _ordersCache = null;
-    alert("🎉 Buyurtmangiz muvaffaqiyatli qabul qilindi!");
+    showToast("Buyurtmangiz qabul qilindi!", "🎉");
     checkoutForm.reset();
+    setFieldError(inputAddress, errorAddress, "");
+    setFieldError(inputPhone, errorPhone, "");
+    setFieldError(receiptDropZone, errorReceipt, "");
     resetReceiptUI();
     groupReceiptUpload.style.display = "none";
     switchView("orders");
   } catch (err) {
-    alert("Xatolik yuz berdi: " + err.message);
+    // Preserve all entered form values on failure
+    if (checkoutSubmitError) {
+      checkoutSubmitError.textContent = "Xatolik yuz berdi: " + err.message;
+      checkoutSubmitError.style.display = "block";
+    } else {
+      alert("Xatolik yuz berdi: " + err.message);
+    }
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = "Buyurtmani tasdiqlash";

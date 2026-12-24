@@ -73,16 +73,26 @@
     <!-- View 3: Checkout -->
     <section id="view-checkout" class="view" aria-label="Buyurtma rasmiylashtirish">
       <div class="form-container">
-        <h2 class="view-title" style="margin-bottom: 16px;">Yetkazib berish ma'lumotlari</h2>
-        <form id="checkout-form">
+        <h2 class="view-title" style="margin-bottom: 12px;">Yetkazib berish ma'lumotlari</h2>
+        <div class="checkout-summary-box" id="checkout-summary-box">
+          <div class="checkout-summary-meta">
+            <span class="checkout-summary-label">Buyurtma tarkibi:</span>
+            <span class="checkout-summary-count" id="checkout-summary-count">0 ta mahsulot</span>
+          </div>
+          <div class="checkout-summary-total" id="checkout-summary-total">0 so'm</div>
+        </div>
+        <div class="form-error-banner" id="checkout-submit-error" role="alert" style="display: none;"></div>
+        <form id="checkout-form" novalidate>
           <div class="form-group">
             <label class="form-label" for="input-address">Yetkazib berish manzili *</label>
-            <textarea id="input-address" name="address" class="form-textarea" autocomplete="street-address" placeholder="Tuman, ko'cha, uy, xonadon yoki mo'ljal..." required></textarea>
+            <textarea id="input-address" name="address" class="form-textarea" autocomplete="street-address" aria-describedby="error-address" placeholder="Tuman, ko'cha, uy, xonadon yoki mo'ljal..." required></textarea>
+            <div class="field-error" id="error-address" role="alert"></div>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="input-phone">Telefon raqamingiz *</label>
-            <input type="tel" id="input-phone" name="phone" class="form-input" autocomplete="tel" placeholder="+998 90 123 45 67" required />
+            <input type="tel" id="input-phone" name="phone" class="form-input" autocomplete="tel" aria-describedby="error-phone" placeholder="+998 90 123 45 67" required />
+            <div class="field-error" id="error-phone" role="alert"></div>
           </div>
 
           <div class="form-group">
@@ -97,7 +107,7 @@
             <label class="form-label" for="input-receipt-file">
               <span>To'lov cheki (skrinshot / rasm) <span class="required-mark">*</span></span>
             </label>
-            <div class="receipt-drop-zone" id="receipt-drop-zone" tabindex="0" role="button" aria-label="Chek rasmini yuklash">
+            <div class="receipt-drop-zone" id="receipt-drop-zone" tabindex="0" role="button" aria-label="Chek rasmini yuklash" aria-describedby="error-receipt">
               <input type="file" id="input-receipt-file" accept="image/*" style="display: none;" />
               <div id="receipt-placeholder">
                 <div class="receipt-icon" aria-hidden="true">
@@ -111,6 +121,7 @@
                 <button type="button" id="btn-remove-receipt" class="btn-remove-receipt">Chekni o'chirish</button>
               </div>
             </div>
+            <div class="field-error" id="error-receipt" role="alert"></div>
             <small class="form-hint">Karta orqali to'lov qilinganligini tasdiqlovchi chek (skrinshot)ni yuklang</small>
           </div>
 
