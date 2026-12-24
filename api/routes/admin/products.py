@@ -119,10 +119,6 @@ async def create_product_admin(
     await db.commit()
     invalidate_catalog_cache()
 
-    # Automatically announce new product to group in background if configured
-    if settings.PRODUCT_ANNOUNCE_GROUP_ID:
-        asyncio.create_task(announce_product_to_group(product.id))
-
     # Re-fetch with images
     result = await db.execute(
         select(Product)
